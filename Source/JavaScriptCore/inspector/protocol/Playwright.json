@@ -182,6 +182,14 @@
             ]
         },
         {
+            "name": "closePage",
+            "description": "Closes the page, destroying the page proxy. Works for both live and crashed pages.",
+            "parameters": [
+                { "name": "pageProxyId", "$ref": "PageProxyID", "description": "Unique identifier of the page proxy." },
+                { "name": "runBeforeUnload", "type": "boolean", "optional": true, "description": "Whether to run the beforeunload page handlers." }
+            ]
+        },
+        {
             "name": "getAllCookies",
             "description": "Returns all cookies in the given browser context.",
             "async": true,

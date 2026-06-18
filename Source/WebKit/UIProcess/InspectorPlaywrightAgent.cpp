@@ -784,6 +784,19 @@ Inspector::Protocol::ErrorStringOr<void> InspectorPlaywrightAgent::setPageZoomFa
     return { };
 }
 
+Inspector::Protocol::ErrorStringOr<void> InspectorPlaywrightAgent::closePage(const String& pageProxyID, std::optional<bool>&& runBeforeUnload)
+{
+    auto* pageProxyChannel = m_pageProxyChannels.get(pageProxyID);
+    if (!pageProxyChannel)
+        return makeUnexpected("Unknown pageProxyID"_s);
+
+    if (runBeforeUnload && *runBeforeUnload)
+        pageProxyChannel->page().tryClose();
+    else
+        pageProxyChannel->page().closePage();
+    return { };
+}
+
 void InspectorPlaywrightAgent::getAllCookies(const String& browserContextID, Ref<GetAllCookiesCallback>&& callback) {
     String errorString;
     BrowserContext* browserContext = lookupBrowserContext(errorString, browserContextID);
