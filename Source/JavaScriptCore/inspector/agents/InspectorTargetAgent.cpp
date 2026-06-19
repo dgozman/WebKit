@@ -104,20 +104,6 @@ Protocol::ErrorStringOr<void> InspectorTargetAgent::activate(const String& targe
     return { };
 }
 
-Protocol::ErrorStringOr<void> InspectorTargetAgent::close(const String& targetId,  std::optional<bool>&& runBeforeUnload)
-{
-    InspectorTarget* target = m_targets.get(targetId);
-    if (!target)
-        return makeUnexpected("Missing target for given targetId"_s);
-
-    String errorString;
-    target->close(errorString, runBeforeUnload && *runBeforeUnload);
-    if (!errorString.isEmpty())
-        return makeUnexpected(errorString);
-
-    return { };
-}
-
 void InspectorTargetAgent::sendMessageFromTargetToFrontend(const String& targetId, const String& message)
 {
     m_frontendDispatcher->dispatchMessageFromTarget(targetId, message);

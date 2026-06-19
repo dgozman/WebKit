@@ -44,14 +44,6 @@
             "parameters": [
                 { "name": "targetId", "type": "string" }
             ]
-        },
-        {
-            "name": "close",
-            "description": "Closes the target.",
-            "parameters": [
-                { "name": "targetId", "type": "string" },
-                { "name": "runBeforeUnload", "type": "boolean", "optional": true }
-            ]
         }
     ],
     "events": [

@@ -54,7 +54,6 @@ public:
     void disconnect() override;
     void sendMessageToTargetBackend(const String&) override;
     void activate(String& error) override;
-    void close(String& error, bool runBeforeUnload) override;
 
 private:
     void willResume() override;

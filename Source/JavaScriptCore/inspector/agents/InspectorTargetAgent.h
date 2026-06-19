@@ -54,7 +54,6 @@ public:
     Protocol::ErrorStringOr<void> resume(const String& targetId) final;
     Protocol::ErrorStringOr<void> sendMessageToTarget(const String& targetId, const String& message) final;
     Protocol::ErrorStringOr<void> activate(const String& targetId) override;
-    Protocol::ErrorStringOr<void> close(const String& targetId, std::optional<bool>&& runBeforeUnload) override;
 
     // Target lifecycle.
     void targetCrashed(InspectorTarget&);

@@ -128,17 +128,6 @@ void PageInspectorTargetProxy::activate(String& error)
     platformActivate(error);
 }
 
-void PageInspectorTargetProxy::close(String& error, bool runBeforeUnload)
-{
-    if (type() != Inspector::InspectorTargetType::Page)
-        return InspectorTarget::close(error, runBeforeUnload);
-
-    if (runBeforeUnload)
-        m_page->tryClose();
-    else
-        m_page->closePage();
-}
-
 bool PageInspectorTargetProxy::isProvisional() const
 {
     return !!m_provisionalPage;
