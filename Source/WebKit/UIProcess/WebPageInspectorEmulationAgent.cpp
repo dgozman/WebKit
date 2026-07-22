@@ -102,12 +102,34 @@ Inspector::Protocol::ErrorStringOr<void> WebPageInspectorEmulationAgent::setJava
     return { };
 }
 
-Inspector::Protocol::ErrorStringOr<void> WebPageInspectorEmulationAgent::setAuthCredentials(const String& username, const String& password, const String& origin)
+Inspector::Protocol::ErrorStringOr<void> WebPageInspectorEmulationAgent::setAuthCredentials(RefPtr<JSON::Array>&& credentials)
 {
-    if (username.isNull() && password.isNull())
-        m_page.setAuthCredentialsForAutomation(std::nullopt, std::nullopt);
-    else
-        m_page.setAuthCredentialsForAutomation(WebCore::Credential(username, password, WebCore::CredentialPersistence::Permanent), URL(origin));
+    if (!credentials) {
+        m_page.setAuthCredentialsForAutomation(std::nullopt);
+        return { };
+    }
+
+    Vector<std::pair<WebCore::Credential, std::optional<URL>>> parsedCredentials;
+    for (unsigned i = 0; i < credentials->length(); ++i) {
+        RefPtr<JSON::Object> object = credentials->get(i)->asObject();
+        if (!object)
+            return makeUnexpected("Credentials must be an object"_s);
+
+        String username;
+        if (!object->getString("username"_s, username))
+            return makeUnexpected("Credentials must contain username"_s);
+
+        String password;
+        if (!object->getString("password"_s, password))
+            return makeUnexpected("Credentials must contain password"_s);
+
+        String origin = object->getString("origin"_s);
+        std::optional<URL> originURL;
+        if (!origin.isEmpty())
+            originURL = URL(origin);
+        parsedCredentials.append({ WebCore::Credential(username, password, WebCore::CredentialPersistence::Permanent), WTF::move(originURL) });
+    }
+    m_page.setAuthCredentialsForAutomation(WTF::move(parsedCredentials));
     return { };
 }
 

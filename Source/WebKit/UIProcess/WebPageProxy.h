@@ -969,7 +969,7 @@ public:
 
     void setPageLoadStateObserver(RefPtr<PageLoadStateObserverBase>&&);
 
-    void setAuthCredentialsForAutomation(std::optional<WebCore::Credential>&&, std::optional<URL>&&);
+    void setAuthCredentialsForAutomation(std::optional<Vector<std::pair<WebCore::Credential, std::optional<URL>>>>&&);
     void setPermissionsForAutomation(const UncheckedKeyHashMap<String, HashSet<String>>&);
     std::optional<bool> permissionForAutomation(const String& origin, const String& permission) const;
     void setOrientationOverride(std::optional<int>&& angle);
@@ -2111,7 +2111,7 @@ public:
     void setViewportSizeForCSSViewportUnits(const WebCore::FloatSize&);
     WebCore::FloatSize NODELETE viewportSizeForCSSViewportUnits() const;
 
-    bool shouldSendAutomationCredentialsForProtectionSpace(const WebProtectionSpace&);
+    std::optional<WebCore::Credential> automationCredentialsForProtectionSpace(const WebProtectionSpace&);
     void didReceiveAuthenticationChallengeProxy(Ref<AuthenticationChallengeProxy>&&, NegotiatedLegacyTLS);
     void negotiatedLegacyTLS();
     void didNegotiateModernTLS(const URL&);
@@ -4288,8 +4288,7 @@ private:
         RefPtr<API::Object> messageBody;
     };
     Vector<InjectedBundleMessage> m_pendingInjectedBundleMessages;
-    std::optional<WebCore::Credential> m_credentialsForAutomation;
-    std::optional<URL> m_authOriginForAutomation;
+    std::optional<Vector<std::pair<WebCore::Credential, std::optional<URL>>>> m_credentialsForAutomation;
     UncheckedKeyHashMap<String, HashSet<String>> m_permissionsForAutomation;
     std::optional<int> m_deviceOrientationOverride;
     std::optional<bool> m_activeForAutomation;

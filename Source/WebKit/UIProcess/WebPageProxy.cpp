@@ -3211,10 +3211,9 @@ RefPtr<WebAutomationSession> WebPageProxy::activeAutomationSession() const
     return m_configuration->processPool().automationSession();
 }
 
-void WebPageProxy::setAuthCredentialsForAutomation(std::optional<WebCore::Credential>&& credentials, std::optional<URL>&& origin)
+void WebPageProxy::setAuthCredentialsForAutomation(std::optional<Vector<std::pair<WebCore::Credential, std::optional<URL>>>>&& credentials)
 {
     m_credentialsForAutomation = WTF::move(credentials);
-    m_authOriginForAutomation = WTF::move(origin);
 }
 
 void WebPageProxy::setPermissionsForAutomation(const UncheckedKeyHashMap<String, HashSet<String>>& permissions)
@@ -14756,29 +14755,39 @@ void WebPageProxy::allowGamepadAccess()
 
 #endif // ENABLE(GAMEPAD)
 
-bool WebPageProxy::shouldSendAutomationCredentialsForProtectionSpace(const WebProtectionSpace& protectionSpace)
+static bool originMatchesProtectionSpace(const URL& origin, const WebProtectionSpace& protectionSpace)
 {
-    if (m_authOriginForAutomation.has_value() && !m_authOriginForAutomation.value().isEmpty()) {
-        switch (protectionSpace.serverType()) {
-            case WebCore::ProtectionSpace::ServerType::HTTP:
-                if (m_authOriginForAutomation.value().protocol() != "http"_s)
-                    return false;
-                break;
-            case WebCore::ProtectionSpace::ServerType::HTTPS:
-                if (m_authOriginForAutomation.value().protocol() != "https"_s)
-                    return false;
-                break;
-            default:
+    switch (protectionSpace.serverType()) {
+        case WebCore::ProtectionSpace::ServerType::HTTP:
+            if (origin.protocol() != "http"_s)
                 return false;
-        }
-
-        if (protectionSpace.host() != m_authOriginForAutomation.value().host())
-            return false;
-
-        if (protectionSpace.port() != m_authOriginForAutomation.value().port().value_or(0))
+            break;
+        case WebCore::ProtectionSpace::ServerType::HTTPS:
+            if (origin.protocol() != "https"_s)
+                return false;
+            break;
+        default:
             return false;
     }
+
+    if (protectionSpace.host() != origin.host())
+        return false;
+
+    if (protectionSpace.port() != origin.port().value_or(0))
+        return false;
+
     return true;
+}
+
+std::optional<WebCore::Credential> WebPageProxy::automationCredentialsForProtectionSpace(const WebProtectionSpace& protectionSpace)
+{
+    if (!m_credentialsForAutomation.has_value())
+        return std::nullopt;
+    for (const auto& [credential, origin] : m_credentialsForAutomation.value()) {
+        if (!origin.has_value() || origin.value().isEmpty() || originMatchesProtectionSpace(origin.value(), protectionSpace))
+            return credential;
+    }
+    return std::nullopt;
 }
 
 void WebPageProxy::didReceiveAuthenticationChallengeProxy(Ref<AuthenticationChallengeProxy>&& authenticationChallenge, NegotiatedLegacyTLS negotiatedLegacyTLS)
@@ -14789,12 +14798,14 @@ void WebPageProxy::didReceiveAuthenticationChallengeProxy(Ref<AuthenticationChal
     }
 
     if (m_credentialsForAutomation.has_value()) {
-        if (m_credentialsForAutomation->isEmpty() || authenticationChallenge->core().previousFailureCount() ||
-            !shouldSendAutomationCredentialsForProtectionSpace(*authenticationChallenge->protectionSpace())) {
+        std::optional<WebCore::Credential> credential;
+        if (!authenticationChallenge->core().previousFailureCount())
+            credential = automationCredentialsForProtectionSpace(*authenticationChallenge->protectionSpace());
+        if (!credential || credential->isEmpty()) {
             authenticationChallenge->listener().completeChallenge(AuthenticationChallengeDisposition::PerformDefaultHandling);
             return;
         }
-        authenticationChallenge->listener().completeChallenge(AuthenticationChallengeDisposition::UseCredential, *m_credentialsForAutomation);
+        authenticationChallenge->listener().completeChallenge(AuthenticationChallengeDisposition::UseCredential, *credential);
         return;
     }
     if (negotiatedLegacyTLS == NegotiatedLegacyTLS::Yes) {

@@ -1,6 +1,18 @@
 {
     "domain": "Emulation",
     "availability": ["web"],
+    "types": [
+        {
+            "id": "AuthCredentials",
+            "type": "object",
+            "description": "Credentials for HTTP authentication.",
+            "properties": [
+                { "name": "username", "type": "string" },
+                { "name": "password", "type": "string" },
+                { "name": "origin", "type": "string", "optional": true, "description": "When specified, the credentials are only used for challenges from the matching origin." }
+            ]
+        }
+    ],
     "commands": [
         {
             "name": "setDeviceMetricsOverride",
@@ -22,11 +34,9 @@
         },
         {
             "name": "setAuthCredentials",
-            "description": "Credentials to use during HTTP authentication.",
+            "description": "Credentials to use during HTTP authentication. The first credentials with matching origin are used. When missing, automation handling of authentication challenges is disabled.",
             "parameters": [
-                { "name": "username", "type": "string", "optional": true },
-                { "name": "password", "type": "string", "optional": true },
-                { "name": "origin", "type": "string", "optional": true }
+                { "name": "credentials", "type": "array", "items": { "$ref": "AuthCredentials" }, "optional": true }
             ]
         },
         {
