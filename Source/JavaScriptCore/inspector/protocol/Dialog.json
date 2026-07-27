@@ -31,6 +31,10 @@
                 { "name": "message", "type": "string", "description": "Message that will be displayed by the dialog."},
                 { "name": "defaultPrompt", "optional": true, "type": "string", "description": "Default dialog prompt."}
             ]
+        },
+        {
+            "name": "javascriptDialogClosed",
+            "description": "Fired when a JavaScript initiated dialog (alert, confirm, prompt, or onbeforeunload) has been closed."
         }
     ]
 }

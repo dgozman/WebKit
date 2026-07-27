@@ -87,4 +87,8 @@ void InspectorDialogAgent::javascriptDialogOpening(const String& type, const Str
     m_frontendDispatcher->javascriptDialogOpening(type, message, defaultValue);
 }
 
+void InspectorDialogAgent::javascriptDialogClosed() {
+    m_frontendDispatcher->javascriptDialogClosed();
+}
+
 } // namespace WebKit

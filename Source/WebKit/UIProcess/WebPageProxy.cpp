@@ -11167,7 +11167,9 @@ void WebPageProxy::runJavaScriptAlert(IPC::Connection& connection, FrameIdentifi
         protectedThis->runModalJavaScriptDialog(WTF::move(frame), WTF::move(frameInfo), WTF::move(message), [reply = WTF::move(reply)](WebPageProxy& page, WebFrameProxy* frame, FrameInfoData&& frameInfo, String&& message, CompletionHandler<void()>&& completion) mutable {
             if (page.m_inspectorDialogAgent)
                 page.m_inspectorDialogAgent->javascriptDialogOpening("alert"_s, message);
-            page.m_uiClient->runJavaScriptAlert(page, WTF::move(message), frame, WTF::move(frameInfo), [reply = WTF::move(reply), completion = WTF::move(completion)]() mutable {
+            page.m_uiClient->runJavaScriptAlert(page, WTF::move(message), frame, WTF::move(frameInfo), [weakPage = WeakPtr { page }, reply = WTF::move(reply), completion = WTF::move(completion)]() mutable {
+                if (RefPtr page = weakPage.get(); page && page->m_inspectorDialogAgent)
+                    page->m_inspectorDialogAgent->javascriptDialogClosed();
                 reply();
                 completion();
             });
@@ -11207,7 +11209,9 @@ void WebPageProxy::runJavaScriptConfirm(IPC::Connection& connection, FrameIdenti
 
     auto showModal = [protectedThis = Ref { *this }](RefPtr<WebFrameProxy>&& frame, FrameInfoData&& frameInfo, String&& message, CompletionHandler<void(bool)>&& reply) mutable {
         protectedThis->runModalJavaScriptDialog(WTF::move(frame), WTF::move(frameInfo), WTF::move(message), [reply = WTF::move(reply)](WebPageProxy& page, WebFrameProxy* frame, FrameInfoData&& frameInfo, String&& message, CompletionHandler<void()>&& completion) mutable {
-            page.m_uiClient->runJavaScriptConfirm(page, WTF::move(message), frame, WTF::move(frameInfo), [reply = WTF::move(reply), completion = WTF::move(completion)](bool result) mutable {
+            page.m_uiClient->runJavaScriptConfirm(page, WTF::move(message), frame, WTF::move(frameInfo), [weakPage = WeakPtr { page }, reply = WTF::move(reply), completion = WTF::move(completion)](bool result) mutable {
+                if (RefPtr page = weakPage.get(); page && page->m_inspectorDialogAgent)
+                    page->m_inspectorDialogAgent->javascriptDialogClosed();
                 reply(result);
                 completion();
             });
@@ -11247,7 +11251,9 @@ void WebPageProxy::runJavaScriptPrompt(IPC::Connection& connection, FrameIdentif
 
     auto showModal = [protectedThis = Ref { *this }](RefPtr<WebFrameProxy>&& frame, FrameInfoData&& frameInfo, String&& message, String&& defaultValue, CompletionHandler<void(const String&)>&& reply) mutable {
         protectedThis->runModalJavaScriptDialog(WTF::move(frame), WTF::move(frameInfo), WTF::move(message), [reply = WTF::move(reply), defaultValue = WTF::move(defaultValue)](WebPageProxy& page, WebFrameProxy* frame, FrameInfoData&& frameInfo, String&& message, CompletionHandler<void()>&& completion) mutable {
-            page.m_uiClient->runJavaScriptPrompt(page, WTF::move(message), WTF::move(defaultValue), frame, WTF::move(frameInfo), [reply = WTF::move(reply), completion = WTF::move(completion)](auto& result) mutable {
+            page.m_uiClient->runJavaScriptPrompt(page, WTF::move(message), WTF::move(defaultValue), frame, WTF::move(frameInfo), [weakPage = WeakPtr { page }, reply = WTF::move(reply), completion = WTF::move(completion)](auto& result) mutable {
+                if (RefPtr page = weakPage.get(); page && page->m_inspectorDialogAgent)
+                    page->m_inspectorDialogAgent->javascriptDialogClosed();
                 reply(result);
                 completion();
             });
@@ -11481,6 +11487,8 @@ void WebPageProxy::runBeforeUnloadConfirmPanel(IPC::Connection& connection, Fram
     m_uiClient->runBeforeUnloadConfirmPanel(*this, WTF::move(message), frame.get(), WTF::move(frameInfo),
         [weakThis = WeakPtr { *this }, completionHandler = WTF::move(reply), shouldResumeTimerAfterPrompt](bool shouldClose) mutable {
             RefPtr protectedThis = weakThis.get();
+            if (protectedThis && protectedThis->m_inspectorDialogAgent)
+                protectedThis->m_inspectorDialogAgent->javascriptDialogClosed();
             if (protectedThis && shouldResumeTimerAfterPrompt)
                 protectedThis->internals().tryCloseTimeoutTimer.startOneShot(tryCloseTimeoutDelay);
             completionHandler(shouldClose);

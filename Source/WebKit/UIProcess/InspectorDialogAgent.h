@@ -59,6 +59,7 @@ public:
     Inspector::Protocol::ErrorStringOr<void> handleJavaScriptDialog(bool accept, const String& promptText) override;
 
     void javascriptDialogOpening(const String& type, const String& message, const String& defaultValue = String());
+    void javascriptDialogClosed();
 
 private:
     void platformHandleJavaScriptDialog(bool accept, const String* promptText);
